@@ -6,9 +6,9 @@ import socket
 import time
 from pathlib import Path
 
-from outpost_base.decoder.framing import build_frame
-
 from simulate_node import encode_packet
+
+from outpost_base.decoder.framing import build_frame
 
 
 def main():

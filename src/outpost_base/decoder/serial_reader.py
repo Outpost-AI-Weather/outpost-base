@@ -1,10 +1,13 @@
-
 import argparse
 import json
 import logging
 from datetime import UTC, datetime
 
 import serial
+from sqlmodel import Session
+
+from outpost_base.db.session import create_db_and_tables, engine
+from outpost_base.ingest.ingest import ingest_reading
 
 from .framing import (
     FRAME_SIZE,
@@ -83,8 +86,20 @@ def main():
             baudrate=args.baud_rate,
             timeout=1,
         ) as port:
-            for reading in read_packets(port):
-                print(json.dumps(reading), flush=True)
+            create_db_and_tables()
+
+            with Session(engine) as session:
+                for reading in read_packets(port):
+                    result = ingest_reading(session, reading)
+
+                    print(json.dumps(reading), flush=True)
+
+                    logger.info(
+                        "Sequence: %s | Status: %s | Missed: %s",
+                        reading["sequence"],
+                        result.status,
+                        result.missed_packets,
+                    )
 
     except KeyboardInterrupt:
         pass
